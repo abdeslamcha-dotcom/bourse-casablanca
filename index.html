@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bourse de Casablanca — Ultimate Portfolio & Dividend Tracker</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN + DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              925: '#0a101f',
+              950: '#050811',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.25);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .cell-edit {
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      border-radius: 0.45rem;
+      padding: 0.25rem 0.45rem;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.15s ease;
+    }
+    .dark .cell-edit {
+      background: rgba(15, 23, 42, 0.75);
+      border-color: rgba(71, 85, 105, 0.55);
+      color: #f8fafc;
+    }
+    .cell-edit:focus {
+      outline: none;
+      border-color: #10b981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/25 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand & Status -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Bourse Bdetail <span class="text-emerald-600 dark:text-emerald-400">Casablanca</span>
+              </h1>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                Ultimate Tracker • MAD
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Suivi Portefeuille, Dividendes, Transactions &amp; Projections Long Terme
+            </p>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Theme Toggle -->
+        <button id="btn-theme-mobile" type="button" aria-label="Basculer thème clair/sombre"
+          class="xl:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <span class="theme-icon">☀️</span>
+        </button>
+      </div>
+
+      <!-- Global Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-tx-modal" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/20 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nouvelle Transaction
+        </button>
+
+        <button id="btn-export-csv" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          CSV
+        </button>
+
+        <button id="btn-export-json" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          Sauvegarde JSON
+        </button>
+
+        <label for="input-import-json"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          Importer JSON
+        </label>
+        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btn-reset-data" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/25 transition cursor-pointer">
+          Réinitialiser
+        </button>
+
+        <button id="btn-theme-desktop" type="button" aria-label="Basculer thème clair/sombre"
+          class="hidden xl:inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          <span class="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Navigation Tabs -->
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 overflow-x-auto">
+      <nav aria-label="Navigation principale" class="flex items-center gap-1.5 pb-2.5 pt-0.5 min-w-max">
+        <button type="button" data-tab="overview"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow-sm">
+          Vue Générale
+        </button>
+        <button type="button" data-tab="holdings"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80">
+          Portefeuille (17)
+        </button>
+        <button type="button" data-tab="dividends"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80">
+          Dividendes &amp; Projections
+        </button>
+        <button type="button" data-tab="transactions"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80">
+          Transactions &amp; Historique
+        </button>
+        <button type="button" data-tab="projection"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80">
+          Projection Long Terme
+        </button>
+        <button type="button" data-tab="watchlist"
+          class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80">
+          Watchlist &amp; Alertes (22)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-[1640px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: VUE GÉNÉRALE (OVERVIEW & TOTAL PROFIT)                       -->
+    <!-- =================================================================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- Executive KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <!-- 1. Valeur Totale Portefeuille -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Valeur Portefeuille</span>
+            <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-300 normal-case">Titres</span>
+          </div>
+          <div id="ov-val-total" class="mt-2.5 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0,00 DH</div>
+          <div id="ov-equal-ref" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Coût égal ref : 0,00 DH/action</div>
+        </div>
+
+        <!-- 2. Coût Total Investi -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Coût Total Investi</span>
+            <span class="px-2 py-0.5 rounded bg-slate-500/10 text-slate-600 dark:text-slate-300 normal-case">PRU</span>
+          </div>
+          <div id="ov-cost-total" class="mt-2.5 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">0,00 DH</div>
+          <div id="ov-holdings-count" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">17 valeurs • 13 secteurs</div>
+        </div>
+
+        <!-- 3. +/- Value Latente -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>+/- Value Latente</span>
+            <span id="ov-unrealized-pct" class="px-2 py-0.5 rounded text-[11px] font-bold tabular-nums">0,00%</span>
+          </div>
+          <div id="ov-unrealized-dh" class="mt-2.5 text-xl sm:text-2xl font-extrabold tabular-nums">0,00 DH</div>
+          <div id="ov-realized-sub" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">+/- Réalisée : 0,00 DH</div>
+        </div>
+
+        <!-- 4. Dividendes Reçus & Estimés -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Dividendes Net Reçus</span>
+            <span id="ov-yoc-badge" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold tabular-nums">YoC 0,00%</span>
+          </div>
+          <div id="ov-div-received" class="mt-2.5 text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0,00 DH</div>
+          <div id="ov-div-projected-sub" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Projection Net 12m : 0,00 DH</div>
+        </div>
+
+        <!-- 5. Profit Total Net (Latente + Réalisée + Dividendes) -->
+        <div class="bg-white dark:bg-slate-900/90 border border-emerald-500/35 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            <span>Profit Total Net</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 normal-case">Global</span>
+          </div>
+          <div id="ov-net-profit" class="mt-2.5 text-xl sm:text-2xl font-extrabold tabular-nums">0,00 DH</div>
+          <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Latente + Réalisée + Dividendes</div>
+        </div>
+
+        <!-- 6. Cash Disponible (Modifiable) -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Cash Disponible</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 normal-case">Éditable</span>
+          </div>
+          <div class="mt-2 flex items-center gap-1.5">
+            <input id="input-cash-overview" type="number" min="0" step="10"
+              aria-label="Cash disponible en DH"
+              class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 px-2.5 py-1.5 text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums outline-none" />
+            <span class="text-xs font-bold text-slate-500">DH</span>
+          </div>
+          <div id="ov-total-wealth" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Patrimoine total : 0,00 DH</div>
+        </div>
+      </div>
+
+      <!-- BTP + Immobilier Concentration Alert Banner -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Jauge de Concentration : BTP &amp; Immobilier vs Objectif de Diversification
+              </h2>
+              <span id="btp-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums">0,00%</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Suivi combiné de <strong class="text-slate-700 dark:text-slate-200">Bâtiment et Matériaux de Construction</strong> (TGCC, SGTM, JET CONTRACTORS) + <strong class="text-slate-700 dark:text-slate-200">Immobilier</strong> (ALLIANCES) par rapport au plafond cible de 20%.
+            </p>
+          </div>
+          <div class="w-full lg:w-96 space-y-1.5">
+            <div class="flex justify-between text-xs font-semibold tabular-nums">
+              <span id="btp-amount-label" class="text-slate-600 dark:text-slate-300">0,00 DH</span>
+              <span class="text-slate-500">Plafond cible : 20,0%</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden relative">
+              <div id="btp-progress-bar" class="h-full rounded-full transition-all duration-300 bg-amber-500" style="width: 26.86%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Donut Chart: Répartition Sectorielle -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Répartition Sectorielle (%)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">13 secteurs de la Bourse de Casablanca</p>
+            </div>
+            <span id="ov-sector-count" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              13 secteurs
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[340px]">
+            <canvas id="chart-overview-donut"></canvas>
+          </div>
+        </div>
+
+        <!-- Bar Chart: Coût vs Valorisation par Secteur -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Coût Investi vs Valorisation par Secteur</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Comparaison du capital engagé et de la valeur de marché (DH)</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-3 h-3 rounded-sm bg-slate-400 dark:bg-slate-500"></span> Coût
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-3 h-3 rounded-sm bg-emerald-500"></span> Valorisation
+              </span>
+            </div>
+          </div>
+          <div class="relative flex-1 min-h-[340px]">
+            <canvas id="chart-overview-bar"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Overview Row: Top Yielders + Sector Breakdown Table -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Top 5 Yield on Cost -->
+        <div class="xl:col-span-4 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Top 5 Yield on Cost (YoC)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Rendement dividende annuel rapporté à votre CMP</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300">Dividendes</span>
+            </div>
+            <div id="ov-top-yielders" class="space-y-2.5"></div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Revenu passif annuel estimé :</span>
+            <span id="ov-annual-div-footer" class="font-extrabold text-sm text-emerald-600 dark:text-emerald-400 tabular-nums">0,00 DH / an</span>
+          </div>
+        </div>
+
+        <!-- Sector Summary Table -->
+        <div class="xl:col-span-8 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Synthèse Sectorielle Détaillée</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Poids, performance latente et dividende annuel estimé par secteur</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums whitespace-nowrap">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-950/90 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                  <th class="py-2.5 px-3 font-semibold">Secteur</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Coût (DH)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Valorisation (DH)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">+/- Value</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">+/- %</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">% Poids</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Div. Est./an</th>
+                </tr>
+              </thead>
+              <tbody id="ov-sector-table-body" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PORTEFEUILLE (HOLDINGS & LIVE VALUATION)                     -->
+    <!-- =================================================================== -->
+    <section id="tab-holdings" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Positions Actuelles du Portefeuille (Édition Directe)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Modifiez directement le <strong>Dernier Cours</strong> ou le <strong>Div/Action</strong> dans le tableau, ou utilisez <strong>Acheter / Vendre</strong> pour enregistrer une opération avec mise à jour automatique du CMP.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="holdings-search" type="text" placeholder="Filtrer par valeur ou secteur..."
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none min-w-[210px]" />
+
+            <button id="btn-toggle-objectives" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 transition cursor-pointer">
+              <span id="label-toggle-objectives">Afficher Objectifs (+5% à +30%)</span>
+            </button>
+
+            <button id="btn-toggle-equal-bench" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/25 transition cursor-pointer">
+              <span id="label-toggle-equal">Afficher Écart Coût Égal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sector Filter Pills -->
+        <div id="holdings-sector-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+        <!-- Holdings Data Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3 font-semibold sticky left-0 z-20 bg-slate-100 dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800">Désignation</th>
+                <th class="py-3 px-2.5 font-semibold text-right">Qté</th>
+                <th class="py-3 px-2.5 font-semibold text-right">CMP</th>
+                <th class="py-3 px-3 font-semibold text-right">Coût de Revient</th>
+                <th class="py-3 px-2.5 font-semibold text-right text-amber-600 dark:text-amber-300">Dernier Cours</th>
+                <th class="py-3 px-3 font-semibold text-right">Valorisation</th>
+                <th class="py-3 px-3 font-semibold text-right">+/- Value Latente</th>
+                <th class="py-3 px-2.5 font-semibold text-right">+/- %</th>
+                <th class="py-3 px-2.5 font-semibold text-right">% Poids</th>
+                <th class="py-3 px-2.5 font-semibold text-right text-emerald-600 dark:text-emerald-300">Div Brut/Act.</th>
+                <th class="py-3 px-2.5 font-semibold text-right">YoC Net %</th>
+                <th class="py-3 px-3 font-semibold">Secteur</th>
+                <th class="equal-col hidden py-3 px-2.5 font-semibold text-right bg-amber-500/10 text-amber-700 dark:text-amber-300">Écart Coût Égal</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Obj +5%</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Obj +10%</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-teal-500/10 text-teal-700 dark:text-teal-300">Obj +15%</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-sky-500/10 text-sky-700 dark:text-sky-300">Obj +20%</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Obj +25%</th>
+                <th class="obj-col hidden py-3 px-2.5 font-semibold text-right bg-violet-500/10 text-violet-700 dark:text-violet-300">Obj +30%</th>
+                <th class="py-3 px-3 font-semibold text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="holdings-table-body" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+            <tfoot id="holdings-table-foot" class="bg-slate-100 dark:bg-slate-950 border-t-2 border-slate-300 dark:border-slate-700 font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: DIVIDENDES & PROJECTIONS                                     -->
+    <!-- =================================================================== -->
+    <section id="tab-dividends" class="tab-panel hidden space-y-6">
+      <!-- Top Dividend KPIs & IR Tax Configurator -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Brut Projeté</div>
+          <div id="div-kpi-gross" class="mt-2 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0,00 DH</div>
+          <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Avant retenue à la source</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Net Projeté</div>
+          <div id="div-kpi-annual" class="mt-2 text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0,00 DH</div>
+          <div id="div-kpi-monthly-avg" class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">Moyenne : 0,00 DH / mois</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/90 border border-amber-500/35 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">Total Net Reçu ("Oui")</div>
+          <div id="div-kpi-received-total" class="mt-2 text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0,00 DH</div>
+          <div id="div-kpi-received-count" class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 / 17 lignes encaissées</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Yield on Cost Net (YoC)</div>
+          <div id="div-kpi-yoc" class="mt-2 text-xl sm:text-2xl font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">0,00%</div>
+          <div id="div-kpi-yield-market" class="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">Rendement marché : 0,00%</div>
+        </div>
+
+        <!-- IR (%) Retenue à la Source Configurator -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <label for="input-ir-rate" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Taux IR Maroc (%)</label>
+            <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Éditable</span>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <input id="input-ir-rate" type="number" min="0" max="50" step="0.05" value="13.45"
+              class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 px-2.5 py-1 text-base font-extrabold text-slate-900 dark:text-white tabular-nums outline-none" />
+            <span class="text-xs font-bold text-slate-500">%</span>
+          </div>
+          <div class="mt-2 grid grid-cols-3 gap-1">
+            <button type="button" data-ir-preset="13.45" class="ir-preset-btn py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white cursor-pointer">13,45%</button>
+            <button type="button" data-ir-preset="11.25" class="ir-preset-btn py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">2026: 11,25%</button>
+            <button type="button" data-ir-preset="10.00" class="ir-preset-btn py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">2027: 10%</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dividend Breakdown Per Stock Table (Matches User Sheet) -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Suivi Détaillé des Dividendes (Brut, IR, Net &amp; Statut Reçu)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Modifiez les dates, le <strong>Dividend Brut/Action</strong> ou cliquez sur <strong>Reçu ? (Oui / En attente)</strong> pour mettre à jour instantanément le Total Net Reçu et votre Cash.
+            </p>
+          </div>
+          <button id="btn-record-dividend" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer shrink-0">
+            + Loguer un Encaissement dans l'Historique
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3 font-semibold">Désignation</th>
+                <th class="py-3 px-2.5 font-semibold text-right">Qté</th>
+                <th class="py-3 px-2.5 font-semibold text-center">Date Détachement</th>
+                <th class="py-3 px-2.5 font-semibold text-center text-purple-600 dark:text-purple-300">Date Paiement</th>
+                <th class="py-3 px-2.5 font-semibold text-right text-amber-600 dark:text-amber-300">Dividend Brut/Action</th>
+                <th class="py-3 px-2.5 font-semibold text-right">IR (<span id="th-ir-label">11,25%</span>)</th>
+                <th class="py-3 px-2.5 font-semibold text-right text-emerald-600 dark:text-emerald-300">Dividend Net/Action</th>
+                <th class="py-3 px-3 font-semibold text-right">Total Net</th>
+                <th class="py-3 px-3 font-semibold text-center">Reçu ?</th>
+              </tr>
+            </thead>
+            <tbody id="dividends-table-body" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+            <tfoot id="dividends-table-foot" class="bg-emerald-500/10 dark:bg-emerald-950/50 border-t-2 border-emerald-500/40 font-extrabold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Monthly Dividend Chart + Mode Switcher -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Calendrier Mensuel des Dividendes Net (Janvier – Décembre)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Basé sur le mois de la <strong>Date Paiement</strong>. Cliquez sur un mois pour filtrer le tableau ci-dessus.
+            </p>
+          </div>
+
+          <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 self-start">
+            <button type="button" id="btn-div-mode-projected"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
+              Projection Net 12 Mois
+            </button>
+            <button type="button" id="btn-div-mode-received"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+              Revenus Reçus ("Oui")
+            </button>
+          </div>
+        </div>
+
+        <div class="h-[290px]">
+          <canvas id="chart-dividends-monthly"></canvas>
+        </div>
+
+        <div id="div-month-filter-banner" class="hidden items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs">
+          <span id="div-month-filter-text" class="font-semibold text-emerald-700 dark:text-emerald-300"></span>
+          <button type="button" id="btn-clear-div-month" class="text-emerald-700 dark:text-emerald-300 underline font-semibold cursor-pointer">
+            Afficher tous les mois
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: TRANSACTIONS & HISTORIQUE                                    -->
+    <!-- =================================================================== -->
+    <section id="tab-transactions" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Plus/Moins-Value Réalisée</div>
+          <div id="tx-kpi-realized" class="mt-2 text-2xl font-extrabold tabular-nums">0,00 DH</div>
+          <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Cumul des cessions enregistrées</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Dividendes Encaissés</div>
+          <div id="tx-kpi-dividends" class="mt-2 text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0,00 DH</div>
+          <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Coupons nets enregistrés</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Journal d'Opérations</div>
+          <button id="btn-tx-tab-new" type="button"
+            class="mt-2 w-full py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+            + Saisir un Achat / Vente / Dividende
+          </button>
+          <div id="tx-kpi-count" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0 opération enregistrée</div>
+        </div>
+      </div>
+
+      <!-- Transaction Log Table -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Historique des Opérations</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Chaque opération met à jour automatiquement les quantités, le CMP pondéré, le Cash et les gains réalisés. Supprimer une ligne annule proprement son impact.
+            </p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3 font-semibold">Date</th>
+                <th class="py-3 px-3 font-semibold">Type</th>
+                <th class="py-3 px-3 font-semibold">Valeur</th>
+                <th class="py-3 px-3 font-semibold text-right">Qté</th>
+                <th class="py-3 px-3 font-semibold text-right">Prix Unitaire</th>
+                <th class="py-3 px-3 font-semibold text-right">Montant Total</th>
+                <th class="py-3 px-3 font-semibold text-right">+/- Réalisée</th>
+                <th class="py-3 px-3 font-semibold text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tx-history-body" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: PROJECTION LONG TERME (COMPOUND GROWTH SIMULATOR)            -->
+    <!-- =================================================================== -->
+    <section id="tab-projection" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Sliders Controls Card -->
+        <div class="lg:col-span-4 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Simulateur d'Intérêts Composés</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Projetez la croissance de votre patrimoine et vos futurs dividendes annuels avec réinvestissement.
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <span class="text-slate-600 dark:text-slate-300">Capital Initial (Portefeuille + Cash)</span>
+                <span id="proj-initial-label" class="text-emerald-600 dark:text-emerald-400 tabular-nums">0 DH</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Synchronisé automatiquement avec votre portefeuille actuel.</p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <label for="proj-monthly-contrib" class="text-slate-600 dark:text-slate-300">Apport Mensuel (Épargne)</label>
+                <span id="proj-monthly-val" class="text-sky-600 dark:text-sky-400 font-bold tabular-nums">3 500 DH / mois</span>
+              </div>
+              <input id="proj-monthly-contrib" type="range" min="0" max="25000" step="250" value="3500"
+                class="w-full accent-emerald-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <label for="proj-div-yield" class="text-slate-600 dark:text-slate-300">Rendement Dividende Annuel (%)</label>
+                <span id="proj-yield-val" class="text-amber-600 dark:text-amber-400 font-bold tabular-nums">3,80%</span>
+              </div>
+              <input id="proj-div-yield" type="range" min="1" max="9" step="0.1" value="3.8"
+                class="w-full accent-amber-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <label for="proj-capital-growth" class="text-slate-600 dark:text-slate-300">Appréciation Annuelle des Cours (%)</label>
+                <span id="proj-growth-val" class="text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">6,50%</span>
+              </div>
+              <input id="proj-capital-growth" type="range" min="0" max="15" step="0.5" value="6.5"
+                class="w-full accent-indigo-500 cursor-pointer" />
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Horizon de Projection</span>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-horizon="5" class="horizon-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer">5 ans</button>
+                <button type="button" data-horizon="10" class="horizon-btn py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-emerald-600 text-white cursor-pointer">10 ans</button>
+                <button type="button" data-horizon="15" class="horizon-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer">15 ans</button>
+                <button type="button" data-horizon="20" class="horizon-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer">20 ans</button>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2.5 pt-1 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
+              <input id="proj-reinvest-div" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-600" />
+              <span>Réinvestir automatiquement les dividendes (DRIP)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Projection Summary & Multi-Year Chart -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Capital Projeté à Terme</div>
+              <div id="proj-final-capital" class="mt-2 text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0 DH</div>
+              <div id="proj-total-contrib" class="mt-1 text-xs text-slate-500 tabular-nums">Dont versements cumulés : 0 DH</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dividende Annuel à Terme</div>
+              <div id="proj-final-div-annual" class="mt-2 text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0 DH / an</div>
+              <div id="proj-final-div-monthly" class="mt-1 text-xs text-slate-500 tabular-nums">Soit ~0 DH / mois passifs</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gain Net Composé</div>
+              <div id="proj-compound-gain" class="mt-2 text-xl sm:text-2xl font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">+0 DH</div>
+              <div id="proj-multiplier" class="mt-1 text-xs text-slate-500 tabular-nums">Multiplicateur : 1,00x</div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3">Trajectoire de Croissance du Capital &amp; Revenus Passifs</h3>
+            <div class="h-[320px]">
+              <canvas id="chart-longterm-projection"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 6: WATCHLIST & ALERTES PRIX D'ENTRÉE (22 VALEURS)               -->
+    <!-- =================================================================== -->
+    <section id="tab-watchlist" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Watchlist &amp; Alertes Prix d'Entrée Cible (22 Valeurs)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Les cours des valeurs déjà présentes en portefeuille sont synchronisés automatiquement. Saisissez ou modifiez un cours actuel pour déclencher les alertes couleur.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5">
+              <label for="wl-threshold-input" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Seuil Proche (%) :</label>
+              <input id="wl-threshold-input" type="number" min="0.5" max="20" step="0.5" value="3"
+                class="w-16 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-center tabular-nums outline-none" />
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5">
+              <label for="wl-budget-input" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Budget Réf. (DH) :</label>
+              <input id="wl-budget-input" type="number" min="500" step="500" value="3000"
+                class="w-24 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-right tabular-nums outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Watchlist Status Summary Pills -->
+        <div id="wl-summary-pills" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
+
+        <!-- Watchlist Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+                <th class="py-3 px-3 font-semibold">Désignation</th>
+                <th class="py-3 px-3 font-semibold text-right">Prix d'Entrée Cible</th>
+                <th class="py-3 px-3 font-semibold text-right">Cours Actuel</th>
+                <th class="py-3 px-3 font-semibold text-right">Écart (%)</th>
+                <th class="py-3 px-3 font-semibold text-center">Statut / Alerte</th>
+                <th class="py-3 px-3 font-semibold text-right">Qté Estimée (Budget)</th>
+                <th class="py-3 px-3 font-semibold text-center">En Portefeuille</th>
+              </tr>
+            </thead>
+            <tbody id="watchlist-table-body" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NOUVELLE TRANSACTION (ACHAT / VENTE / DIVIDENDE)               -->
+  <!-- ===================================================================== -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3.5">
+        <div>
+          <h3 id="tx-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Enregistrer une Opération</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Mise à jour automatique du CMP, du Cash et des gains.</p>
+        </div>
+        <button id="btn-close-tx-modal" type="button" aria-label="Fermer"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Transaction Type Switcher -->
+      <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <button type="button" data-tx-type="BUY" class="tx-type-btn py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer">ACHAT</button>
+        <button type="button" data-tx-type="SELL" class="tx-type-btn py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">VENTE</button>
+        <button type="button" data-tx-type="DIVIDEND" class="tx-type-btn py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">DIVIDENDE</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs sm:text-sm">
+        <div>
+          <label for="tx-stock-select" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Valeur (Action)</label>
+          <select id="tx-stock-select"
+            class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 outline-none"></select>
+        </div>
+
+        <!-- New Ticker Fields (shown if __NEW__ selected in BUY) -->
+        <div id="tx-new-stock-fields" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div>
+            <label for="tx-new-name" class="block text-xs font-semibold mb-1">Nom de la Valeur</label>
+            <input id="tx-new-name" type="text" placeholder="Ex: BCP, CIH, CFG..."
+              class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs outline-none" />
+          </div>
+          <div>
+            <label for="tx-new-sector" class="block text-xs font-semibold mb-1">Secteur</label>
+            <select id="tx-new-sector"
+              class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs outline-none"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tx-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date</label>
+            <input id="tx-date" type="date"
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 outline-none" />
+          </div>
+
+          <div id="tx-qty-group">
+            <label for="tx-qty" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Quantité</label>
+            <input id="tx-qty" type="number" min="1" step="1" value="10"
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 tabular-nums outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="tx-price-label" for="tx-price" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Prix Unitaire (DH)</label>
+            <input id="tx-price" type="number" min="0.01" step="0.01" value="100"
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 tabular-nums outline-none" />
+          </div>
+
+          <div id="tx-fees-group">
+            <label for="tx-fees" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Frais / Commission (DH)</label>
+            <input id="tx-fees" type="number" min="0" step="0.01" value="0"
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 tabular-nums outline-none" />
+          </div>
+        </div>
+
+        <!-- Live Impact Preview -->
+        <div id="tx-preview-box" class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs tabular-nums">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Montant Total Opération :</span>
+            <span id="tx-preview-total" class="font-bold text-slate-900 dark:text-white">0,00 DH</span>
+          </div>
+          <div id="tx-preview-secondary-row" class="flex justify-between">
+            <span id="tx-preview-secondary-label" class="text-slate-500">Nouveau CMP Estimé :</span>
+            <span id="tx-preview-secondary-val" class="font-bold text-emerald-600 dark:text-emerald-400">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button id="btn-cancel-tx-modal" type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">
+          Annuler
+        </button>
+        <button id="btn-submit-tx" type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+          Confirmer l'Opération
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Bourse de Casablanca — Ultimate Portfolio & Dividend Tracker
+     * Inspired by "Bourse Bdetail" Ultimate Portfolio & Dividend Tracker
+     * Single-file application with complete state management, localStorage persistence,
+     * interactive Chart.js visualizations, and live recalculation.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'bourse_bdetail_casablanca_v2';
+
+      // Exact 17 current holdings with Dividend Brut/Action from user's latest dividend sheet
+      const INITIAL_HOLDINGS = [
+        { id: 'akdital', name: 'AKDITAL', qty: 21, cmp: 1136.49, price: 1026.00, sector: 'Santé', divPerShare: 14.00, exDate: '', payDate: '2026-06-15', payMonth: 6, received: false },
+        { id: 'alliances', name: 'ALLIANCES', qty: 34, cmp: 375.29, price: 333.00, sector: 'Participation et promotion immobilière', divPerShare: 4.00, exDate: '', payDate: '2026-06-25', payMonth: 6, received: false },
+        { id: 'attijariwafa', name: 'ATTIJARIWAFA BANK', qty: 15, cmp: 679.64, price: 669.60, sector: 'Banques', divPerShare: 22.00, exDate: '', payDate: '2026-06-10', payMonth: 6, received: false },
+        { id: 'fenie', name: 'FENIE BROSSETTE', qty: 26, cmp: 338.38, price: 296.00, sector: 'Distributeurs', divPerShare: 0.00, exDate: '', payDate: '', payMonth: 7, received: false },
+        { id: 'iam', name: 'IAM', qty: 158, cmp: 91.20, price: 89.20, sector: 'Télécommunications', divPerShare: 4.00, exDate: '', payDate: '2026-06-05', payMonth: 6, received: false },
+        { id: 'tgcc', name: 'TGCC S.A', qty: 40, cmp: 716.62, price: 603.00, sector: 'Bâtiment et Matériaux de Construction', divPerShare: 15.00, exDate: '', payDate: '2026-07-15', payMonth: 7, received: false },
+        { id: 'cmgp', name: 'CMGP GROUP', qty: 45, cmp: 287.59, price: 255.50, sector: 'Industrie Agricole', divPerShare: 6.50, exDate: '', payDate: '2026-06-20', payMonth: 6, received: false },
+        { id: 'sgtm', name: 'SGTM S.A', qty: 30, cmp: 758.27, price: 588.00, sector: 'Bâtiment et Matériaux de Construction', divPerShare: 12.00, exDate: '', payDate: '2026-07-18', payMonth: 7, received: false },
+        { id: 'marsa', name: 'SODEP-Marsa Maroc', qty: 15, cmp: 858.19, price: 777.00, sector: 'Services de transport', divPerShare: 11.00, exDate: '', payDate: '2026-07-10', payMonth: 7, received: false },
+        { id: 'autohall', name: 'AUTO HALL', qty: 170, cmp: 61.71, price: 57.99, sector: 'Distributeurs', divPerShare: 2.00, exDate: '', payDate: '2026-06-28', payMonth: 6, received: false },
+        { id: 'cosumar', name: 'COSUMAR', qty: 55, cmp: 178.17, price: 176.50, sector: 'Agroalimentaire et Production', divPerShare: 9.00, exDate: '', payDate: '2026-07-22', payMonth: 7, received: false },
+        { id: 'managem', name: 'MANAGEM', qty: 20, cmp: 1352.87, price: 1229.00, sector: 'Mines', divPerShare: 55.00, exDate: '', payDate: '2026-07-25', payMonth: 7, received: false },
+        { id: 'stockvis', name: 'STOCKVIS NORD AFRI', qty: 205, cmp: 47.51, price: 46.80, sector: 'Distributeurs', divPerShare: 0.00, exDate: '', payDate: '', payMonth: 7, received: false },
+        { id: 'hps', name: 'HPS', qty: 15, cmp: 530.58, price: 530.00, sector: 'Matériels, Logiciels et Services Informatiques', divPerShare: 8.00, exDate: '', payDate: '2026-09-15', payMonth: 9, received: false },
+        { id: 'delta', name: 'DELTA HOLDING', qty: 180, cmp: 48.23, price: 45.90, sector: 'Sociétés de Portefeuilles / Holdings', divPerShare: 2.00, exDate: '', payDate: '2026-07-12', payMonth: 7, received: false },
+        { id: 'laprophan', name: 'LAPROPHAN S.A', qty: 30, cmp: 333.84, price: 310.00, sector: 'Industrie Pharmaceutique', divPerShare: 0.00, exDate: '', payDate: '', payMonth: 6, received: false },
+        { id: 'jet', name: 'JET CONTRACTORS', qty: 3, cmp: 1393.66, price: 1380.00, sector: 'Bâtiment et Matériaux de Construction', divPerShare: 20.00, exDate: '', payDate: '2026-07-20', payMonth: 7, received: false }
+      ];
+
+      // User's 22 Watchlist Target Entry Prices
+      const INITIAL_WATCHLIST = [
+        { id: 'wl_1', name: 'ALLIANCES', targetPrice: 321, manualPrice: null },
+        { id: 'wl_2', name: 'JET CONTRACTORS', targetPrice: 1380, manualPrice: null },
+        { id: 'wl_3', name: 'AKDITAL', targetPrice: 970, manualPrice: null },
+        { id: 'wl_4', name: 'AUTO HALL', targetPrice: 56, manualPrice: null },
+        { id: 'wl_5', name: 'ATTIJARIWAFA BANK', targetPrice: 661, manualPrice: null },
+        { id: 'wl_6', name: 'BMCI', targetPrice: 507, manualPrice: null },
+        { id: 'wl_7', name: 'BCP', targetPrice: 230, manualPrice: 251.00 },
+        { id: 'wl_8', name: 'BOA', targetPrice: 174, manualPrice: null },
+        { id: 'wl_9', name: 'CASH PLUS', targetPrice: 203, manualPrice: null },
+        { id: 'wl_10', name: 'CFG', targetPrice: 181, manualPrice: null },
+        { id: 'wl_11', name: 'CIH', targetPrice: 283, manualPrice: null },
+        { id: 'wl_12', name: 'CMGP GROUP', targetPrice: 250, manualPrice: null },
+        { id: 'wl_13', name: 'COSUMAR', targetPrice: 150, manualPrice: null },
+        { id: 'wl_14', name: 'DELTA HOLDING', targetPrice: 43, manualPrice: null },
+        { id: 'wl_15', name: 'SGTM S.A', targetPrice: 517, manualPrice: null },
+        { id: 'wl_16', name: 'HPS', targetPrice: 500, manualPrice: null },
+        { id: 'wl_17', name: 'IAM', targetPrice: 83, manualPrice: null },
+        { id: 'wl_18', name: 'SODEP-Marsa Maroc', targetPrice: 725, manualPrice: null },
+        { id: 'wl_19', name: 'RDS', targetPrice: 150, manualPrice: null },
+        { id: 'wl_20', name: 'STOCKVIS NORD AFRI', targetPrice: 42, manualPrice: null },
+        { id: 'wl_21', name: 'TGCC S.A', targetPrice: 555, manualPrice: null },
+        { id: 'wl_22', name: 'VCN', targetPrice: 275, manualPrice: null }
+      ];
+
+      const SECTOR_COLORS = {
+        'Bâtiment et Matériaux de Construction': '#06b6d4',
+        'Distributeurs': '#84cc16',
+        'Mines': '#eab308',
+        'Santé': '#f97316',
+        'Télécommunications': '#3b82f6',
+        'Services de transport': '#8b5cf6',
+        'Industrie Agricole': '#10b981',
+        'Participation et promotion immobilière': '#14b8a6',
+        'Banques': '#ec4899',
+        'Agroalimentaire et Production': '#f43f5e',
+        'Industrie Pharmaceutique': '#fb7185',
+        'Sociétés de Portefeuilles / Holdings': '#a855f7',
+        'Matériels, Logiciels et Services Informatiques': '#0ea5e9'
+      };
+
+      const MONTHS_FR = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+      // Application State
+      let state = {
+        activeTab: 'overview',
+        darkMode: true,
+        cash: 27,
+        irRate: 13.45,
+        holdings: cloneArray(INITIAL_HOLDINGS),
+        watchlist: cloneArray(INITIAL_WATCHLIST),
+        transactions: [],
+        showObjectives: false,
+        showEqualBench: false,
+        holdingsSectorFilter: 'ALL',
+        holdingsSearch: '',
+        divChartMode: 'projected', // 'projected' | 'received'
+        divSelectedMonth: null,
+        wlThresholdPct: 3,
+        wlBudget: 3000,
+        projMonthlyContrib: 3500,
+        projDivYield: 3.8,
+        projCapGrowth: 6.5,
+        projHorizon: 10,
+        projReinvest: true,
+        txModalType: 'BUY'
+      };
+
+      // Chart instances
+      let charts = {
+        overviewDonut: null,
+        overviewBar: null,
+        dividendsMonthly: null,
+        longTermProj: null
+      };
+
+      function cloneArray(arr) {
+        return arr.map(item => ({ ...item }));
+      }
+
+      // Formatting Helpers
+      function fmtNum(val, dec = 2) {
+        const n = Number.isFinite(val) ? val : 0;
+        return n.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function fmtMAD(val, dec = 2, showPlus = false) {
+        const n = Number.isFinite(val) ? val : 0;
+        const p = showPlus && n > 0 ? '+' : '';
+        return `${p}${fmtNum(n, dec)} DH`;
+      }
+
+      function fmtPct(val, dec = 2, showPlus = false) {
+        const n = Number.isFinite(val) ? val : 0;
+        const p = showPlus && n > 0 ? '+' : '';
+        return `${p}${fmtNum(n, dec)}%`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+          warning: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-500/60 text-rose-100',
+          info: 'bg-slate-900/95 border-sky-500/60 text-sky-100'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3000);
+      }
+
+      // Persistence
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            darkMode: state.darkMode,
+            cash: state.cash,
+            irRate: state.irRate,
+            holdings: state.holdings,
+            watchlist: state.watchlist,
+            transactions: state.transactions,
+            showObjectives: state.showObjectives,
+            showEqualBench: state.showEqualBench,
+            wlThresholdPct: state.wlThresholdPct,
+            wlBudget: state.wlBudget,
+            projMonthlyContrib: state.projMonthlyContrib,
+            projDivYield: state.projDivYield,
+            projCapGrowth: state.projCapGrowth,
+            projHorizon: state.projHorizon,
+            projReinvest: state.projReinvest
+          }));
+        } catch (e) { /* ignore */ }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.darkMode === 'boolean') state.darkMode = saved.darkMode;
+          if (Number.isFinite(Number(saved.cash))) state.cash = Math.max(0, Number(saved.cash));
+          if (Number.isFinite(Number(saved.irRate))) state.irRate = Math.max(0, Math.min(50, Number(saved.irRate)));
+          if (Array.isArray(saved.holdings) && saved.holdings.length > 0) state.holdings = saved.holdings;
+          if (Array.isArray(saved.watchlist) && saved.watchlist.length > 0) state.watchlist = saved.watchlist;
+          if (Array.isArray(saved.transactions)) state.transactions = saved.transactions;
+          if (typeof saved.showObjectives === 'boolean') state.showObjectives = saved.showObjectives;
+          if (typeof saved.showEqualBench === 'boolean') state.showEqualBench = saved.showEqualBench;
+          if (Number.isFinite(Number(saved.wlThresholdPct))) state.wlThresholdPct = Number(saved.wlThresholdPct);
+          if (Number.isFinite(Number(saved.wlBudget))) state.wlBudget = Number(saved.wlBudget);
+          if (Number.isFinite(Number(saved.projMonthlyContrib))) state.projMonthlyContrib = Number(saved.projMonthlyContrib);
+          if (Number.isFinite(Number(saved.projDivYield))) state.projDivYield = Number(saved.projDivYield);
+          if (Number.isFinite(Number(saved.projCapGrowth))) state.projCapGrowth = Number(saved.projCapGrowth);
+          if (Number.isFinite(Number(saved.projHorizon))) state.projHorizon = Number(saved.projHorizon);
+          if (typeof saved.projReinvest === 'boolean') state.projReinvest = saved.projReinvest;
+        } catch (e) { /* ignore */ }
+      }
+
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.darkMode) {
+          html.classList.add('dark');
+        } else {
+          html.classList.remove('dark');
+        }
+        document.querySelectorAll('.theme-icon').forEach(el => {
+          el.textContent = state.darkMode ? '☀️' : '🌙';
+        });
+      }
+
+      // Central Portfolio & Dividend Calculations
+      function computeMetrics() {
+        const totalCost = state.holdings.reduce((s, h) => s + h.qty * h.cmp, 0);
+        const totalVal = state.holdings.reduce((s, h) => s + h.qty * h.price, 0);
+        const unrealizedPnl = totalVal - totalCost;
+        const unrealizedPct = totalCost > 0 ? (unrealizedPnl / totalCost) * 100 : 0;
+        const equalCostTarget = state.holdings.length > 0 ? totalCost / state.holdings.length : 0;
+        const irFactor = 1 - (Number(state.irRate) || 0) / 100;
+
+        // Realized P&L from transaction log
+        const realizedPnl = state.transactions
+          .filter(t => t.type === 'SELL')
+          .reduce((s, t) => s + (Number(t.realizedPnl) || 0), 0);
+
+        // Dividends received from transaction log + rows marked "Oui" in Dividend table
+        const txDividendsReceived = state.transactions
+          .filter(t => t.type === 'DIVIDEND')
+          .reduce((s, t) => s + (Number(t.totalAmount) || 0), 0);
+
+        const tableDividendsReceived = state.holdings
+          .filter(h => h.received)
+          .reduce((s, h) => s + h.qty * (Number(h.divPerShare) || 0) * irFactor, 0);
+
+        const dividendsReceivedTotal = txDividendsReceived + tableDividendsReceived;
+        const receivedRowsCount = state.holdings.filter(h => h.received && (Number(h.divPerShare) || 0) > 0).length;
+
+        const projectedGrossDiv = state.holdings.reduce((s, h) => s + h.qty * (Number(h.divPerShare) || 0), 0);
+        const projectedAnnualDiv = projectedGrossDiv * irFactor;
+        const yieldOnCost = totalCost > 0 ? (projectedAnnualDiv / totalCost) * 100 : 0;
+        const marketYield = totalVal > 0 ? (projectedAnnualDiv / totalVal) * 100 : 0;
+
+        const netTotalProfit = unrealizedPnl + realizedPnl + dividendsReceivedTotal;
+        const totalWealth = totalVal + state.cash;
+
+        const enriched = state.holdings.map(h => {
+          const cost = h.qty * h.cmp;
+          const val = h.qty * h.price;
+          const pnl = val - cost;
+          const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+          const weight = totalVal > 0 ? (val / totalVal) * 100 : 0;
+          const divBrut = Number(h.divPerShare) || 0;
+          const divNetPerShare = divBrut * irFactor;
+          const divGrossAnnual = h.qty * divBrut;
+          const divAnnual = h.qty * divNetPerShare;
+          const yoc = h.cmp > 0 ? (divNetPerShare / h.cmp) * 100 : 0;
+          const equalDiff = equalCostTarget - cost;
+          const objectives = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30].map(r => h.cmp * (1 + r));
+          return {
+            ...h,
+            cost,
+            val,
+            pnl,
+            pnlPct,
+            weight,
+            divBrut,
+            divNetPerShare,
+            divGrossAnnual,
+            divAnnual,
+            yoc,
+            equalDiff,
+            objectives
+          };
+        });
+
+        // Sector aggregation
+        const sectorMap = new Map();
+        enriched.forEach(item => {
+          const cur = sectorMap.get(item.sector) || {
+            sector: item.sector,
+            cost: 0,
+            val: 0,
+            pnl: 0,
+            weight: 0,
+            divAnnual: 0
+          };
+          cur.cost += item.cost;
+          cur.val += item.val;
+          cur.pnl += item.pnl;
+          cur.weight += item.weight;
+          cur.divAnnual += item.divAnnual;
+          sectorMap.set(item.sector, cur);
+        });
+
+        const sectors = Array.from(sectorMap.values())
+          .map(s => ({ ...s, pnlPct: s.cost > 0 ? (s.pnl / s.cost) * 100 : 0 }))
+          .sort((a, b) => b.val - a.val);
+
+        // BTP + Immobilier concentration
+        const btpImmoVal = enriched
+          .filter(i => {
+            const s = i.sector.toLowerCase();
+            return s.includes('bâtiment') || s.includes('batiment') || s.includes('immobili');
+          })
+          .reduce((s, i) => s + i.val, 0);
+        const btpImmoPct = totalVal > 0 ? (btpImmoVal / totalVal) * 100 : 0;
+
+        return {
+          items: enriched,
+          sectors,
+          totalCost,
+          totalVal,
+          unrealizedPnl,
+          unrealizedPct,
+          realizedPnl,
+          dividendsReceivedTotal,
+          tableDividendsReceived,
+          receivedRowsCount,
+          projectedGrossDiv,
+          projectedAnnualDiv,
+          yieldOnCost,
+          marketYield,
+          netTotalProfit,
+          totalWealth,
+          equalCostTarget,
+          btpImmoVal,
+          btpImmoPct
+        };
+      }
+
+      // Render Tab 1: Overview
+      function renderOverview(m) {
+        document.getElementById('ov-val-total').textContent = fmtMAD(m.totalVal);
+        document.getElementById('ov-equal-ref').textContent = `Coût égal ref : ${fmtMAD(m.equalCostTarget)}/action`;
+
+        document.getElementById('ov-cost-total').textContent = fmtMAD(m.totalCost);
+        document.getElementById('ov-holdings-count').textContent = `${m.items.length} valeurs • ${m.sectors.length} secteurs`;
+
+        const unPnlEl = document.getElementById('ov-unrealized-dh');
+        const unPctEl = document.getElementById('ov-unrealized-pct');
+        unPnlEl.textContent = fmtMAD(m.unrealizedPnl, 2, true);
+        unPctEl.textContent = fmtPct(m.unrealizedPct, 2, true);
+        unPnlEl.className = `mt-2.5 text-xl sm:text-2xl font-extrabold tabular-nums ${m.unrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        unPctEl.className = `px-2 py-0.5 rounded text-[11px] font-bold tabular-nums ${m.unrealizedPnl >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}`;
+        document.getElementById('ov-realized-sub').textContent = `+/- Réalisée : ${fmtMAD(m.realizedPnl, 2, true)}`;
+
+        document.getElementById('ov-div-received').textContent = fmtMAD(m.dividendsReceivedTotal);
+        document.getElementById('ov-yoc-badge').textContent = `YoC Net ${fmtPct(m.yieldOnCost)}`;
+        document.getElementById('ov-div-projected-sub').textContent = `Projection Net (${fmtNum(state.irRate)}%) : ${fmtMAD(m.projectedAnnualDiv)}`;
+
+        const netEl = document.getElementById('ov-net-profit');
+        netEl.textContent = fmtMAD(m.netTotalProfit, 2, true);
+        netEl.className = `mt-2.5 text-xl sm:text-2xl font-extrabold tabular-nums ${m.netTotalProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+
+        document.getElementById('ov-total-wealth').textContent = `Patrimoine total : ${fmtMAD(m.totalWealth)}`;
+
+        // BTP + Immo Gauge
+        const btpBadge = document.getElementById('btp-badge');
+        const btpBar = document.getElementById('btp-progress-bar');
+        btpBadge.textContent = `${fmtPct(m.btpImmoPct)}`;
+        document.getElementById('btp-amount-label').textContent = fmtMAD(m.btpImmoVal);
+        btpBar.style.width = `${Math.min(100, (m.btpImmoPct / 40) * 100)}%`;
+
+        if (m.btpImmoPct > 25) {
+          btpBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 tabular-nums';
+          btpBar.className = 'h-full rounded-full transition-all duration-300 bg-rose-500';
+        } else if (m.btpImmoPct > 20) {
+          btpBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums';
+          btpBar.className = 'h-full rounded-full transition-all duration-300 bg-amber-500';
+        } else {
+          btpBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 tabular-nums';
+          btpBar.className = 'h-full rounded-full transition-all duration-300 bg-emerald-500';
+        }
+
+        // Top 5 Yielders
+        const topYielders = [...m.items].sort((a, b) => b.yoc - a.yoc).slice(0, 5);
+        document.getElementById('ov-top-yielders').innerHTML = topYielders.map(item => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/75 border border-slate-200 dark:border-slate-800/80">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500">${fmtMAD(item.divPerShare)} / action • ${item.qty} titres</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="text-xs sm:text-sm font-extrabold text-amber-600 dark:text-amber-400">${fmtPct(item.yoc)} YoC</div>
+              <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">${fmtMAD(item.divAnnual)}/an</div>
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('ov-annual-div-footer').textContent = `${fmtMAD(m.projectedAnnualDiv)} / an`;
+
+        // Sector Table
+        document.getElementById('ov-sector-count').textContent = `${m.sectors.length} secteurs`;
+        document.getElementById('ov-sector-table-body').innerHTML = m.sectors.map(s => {
+          const c = SECTOR_COLORS[s.sector] || '#38bdf8';
+          const pnlCls = s.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-medium flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
+                <span class="truncate max-w-[230px]" title="${escapeAttr(s.sector)}">${escapeHtml(s.sector)}</span>
+              </td>
+              <td class="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">${fmtNum(s.cost)}</td>
+              <td class="py-2.5 px-3 text-right font-bold">${fmtNum(s.val)}</td>
+              <td class="py-2.5 px-3 text-right font-medium ${pnlCls}">${fmtNum(s.pnl, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${pnlCls}">${fmtPct(s.pnlPct, 2, true)}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-sky-600 dark:text-sky-400">${fmtPct(s.weight)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-amber-600 dark:text-amber-400">${fmtNum(s.divAnnual)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        renderOverviewCharts(m);
+      }
+
+      function shortSectorName(sec) {
+        const map = {
+          'Bâtiment et Matériaux de Construction': 'BTP & Matériaux',
+          'Participation et promotion immobilière': 'Immobilier',
+          'Matériels, Logiciels et Services Informatiques': 'IT & Logiciels',
+          'Sociétés de Portefeuilles / Holdings': 'Holdings',
+          'Agroalimentaire et Production': 'Agroalimentaire',
+          'Industrie Pharmaceutique': 'Pharmaceutique',
+          'Industrie Agricole': 'Ind. Agricole',
+          'Services de transport': 'Transport'
+        };
+        return map[sec] || sec;
+      }
+
+      function renderOverviewCharts(m) {
+        if (typeof Chart === 'undefined') return;
+        if (typeof ChartDataLabels !== 'undefined') Chart.register(ChartDataLabels);
+
+        const textColor = state.darkMode ? '#cbd5e1' : '#334155';
+        const gridColor = state.darkMode ? 'rgba(51,65,85,0.35)' : 'rgba(203,213,225,0.65)';
+        const labels = m.sectors.map(s => shortSectorName(s.sector));
+        const valData = m.sectors.map(s => Number(s.val.toFixed(2)));
+        const costData = m.sectors.map(s => Number(s.cost.toFixed(2)));
+        const colors = m.sectors.map(s => SECTOR_COLORS[s.sector] || '#38bdf8');
+
+        // Donut Chart
+        const donutCanvas = document.getElementById('chart-overview-donut');
+        if (charts.overviewDonut) charts.overviewDonut.destroy();
+        charts.overviewDonut = new Chart(donutCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: valData,
+              backgroundColor: colors,
+              borderColor: state.darkMode ? '#0f172a' : '#ffffff',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '48%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: textColor, boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const sec = m.sectors[ctx.dataIndex];
+                    return ` ${sec.sector}: ${fmtMAD(ctx.raw)} (${sec.weight.toFixed(2)}%)`;
+                  }
+                }
+              },
+              datalabels: {
+                color: '#050811',
+                font: { weight: '700', size: 10, family: 'Inter' },
+                formatter: (val, ctx) => {
+                  const sec = m.sectors[ctx.dataIndex];
+                  return sec && sec.weight >= 4.5 ? `${sec.weight.toFixed(1)}%` : '';
+                }
+              }
+            }
+          }
+        });
+
+        // Bar Chart
+        const barCanvas = document.getElementById('chart-overview-bar');
+        if (charts.overviewBar) charts.overviewBar.destroy();
+        charts.overviewBar = new Chart(barCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Coût Investi (DH)', data: costData, backgroundColor: '#64748b', borderRadius: 5, maxBarThickness: 20 },
+              { label: 'Valorisation (DH)', data: valData, backgroundColor: '#10b981', borderRadius: 5, maxBarThickness: 20 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              datalabels: { display: false },
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: items => m.sectors[items[0].dataIndex]?.sector || '',
+                  label: ctx => ` ${ctx.dataset.label}: ${fmtMAD(ctx.raw)}`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: textColor, font: { size: 10 }, maxRotation: 35, minRotation: 20 }, grid: { display: false } },
+              y: {
+                ticks: { color: textColor, font: { size: 11 }, callback: v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v },
+                grid: { color: gridColor }
+              }
+            }
+          }
+        });
+      }
+
+      // Render Tab 2: Holdings
+      function renderHoldings(m) {
+        // Pills
+        const pillsBar = document.getElementById('holdings-sector-pills');
+        pillsBar.innerHTML = [
+          `<button type="button" data-sec="ALL" class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 cursor-pointer ${state.holdingsSectorFilter === 'ALL' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">Tous (${m.items.length})</button>`,
+          ...m.sectors.map(s => {
+            const active = state.holdingsSectorFilter === s.sector;
+            const c = SECTOR_COLORS[s.sector] || '#38bdf8';
+            return `<button type="button" data-sec="${escapeAttr(s.sector)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium shrink-0 cursor-pointer ${active ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 border border-emerald-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'}">
+              <span class="w-2 h-2 rounded-full" style="background:${c}"></span>${escapeHtml(s.sector)} (${s.weight.toFixed(1)}%)
+            </button>`;
+          })
+        ].join('');
+
+        pillsBar.querySelectorAll('button[data-sec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.holdingsSectorFilter = btn.getAttribute('data-sec');
+            renderAll();
+          });
+        });
+
+        // Column visibility toggles
+        document.querySelectorAll('.obj-col').forEach(el => el.classList.toggle('hidden', !state.showObjectives));
+        document.querySelectorAll('.equal-col').forEach(el => el.classList.toggle('hidden', !state.showEqualBench));
+        document.getElementById('label-toggle-objectives').textContent = state.showObjectives ? 'Masquer Objectifs (+5% à +30%)' : 'Afficher Objectifs (+5% à +30%)';
+        document.getElementById('label-toggle-equal').textContent = state.showEqualBench ? 'Masquer Écart Coût Égal' : 'Afficher Écart Coût Égal';
+
+        const q = state.holdingsSearch.trim().toLowerCase();
+        const filtered = m.items.filter(item => {
+          const okSec = state.holdingsSectorFilter === 'ALL' || item.sector === state.holdingsSectorFilter;
+          const okQ = !q || item.name.toLowerCase().includes(q) || item.sector.toLowerCase().includes(q);
+          return okSec && okQ;
+        });
+
+        const tbody = document.getElementById('holdings-table-body');
+        tbody.innerHTML = filtered.map(item => {
+          const isPos = item.pnl > 0.005;
+          const isNeg = item.pnl < -0.005;
+          const pnlCls = isPos ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : isNeg ? 'text-rose-600 dark:text-rose-400 font-semibold' : '';
+          const badgeCls = isPos
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            : isNeg
+              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+              : 'bg-slate-500/15 text-slate-600 dark:text-slate-300';
+          const c = SECTOR_COLORS[item.sector] || '#38bdf8';
+
+          const equalCell = state.showEqualBench
+            ? `<td class="equal-col py-2.5 px-2.5 text-right text-xs font-semibold ${item.equalDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-300'}">${item.equalDiff >= 0 ? '+' : ''}${fmtNum(item.equalDiff)}</td>`
+            : '';
+
+          const objCells = state.showObjectives
+            ? item.objectives.map(t => `<td class="obj-col py-2.5 px-2.5 text-right text-xs ${item.price >= t ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-bold' : 'text-slate-500 dark:text-slate-400'}">${fmtNum(t)}</td>`).join('')
+            : '';
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-bold sticky left-0 z-10 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">${escapeHtml(item.name)}</td>
+              <td class="py-2.5 px-2.5 text-right font-semibold">${item.qty}</td>
+              <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300">${fmtNum(item.cmp)}</td>
+              <td class="py-2.5 px-3 text-right font-medium">${fmtNum(item.cost)}</td>
+              <td class="py-2 px-2 text-right">
+                <input type="number" min="0" step="0.01" value="${item.price}" data-id="${escapeAttr(item.id)}" data-field="price"
+                  class="cell-edit w-24 text-right font-bold text-amber-700 dark:text-amber-300" />
+              </td>
+              <td class="py-2.5 px-3 text-right font-extrabold">${fmtNum(item.val)}</td>
+              <td class="py-2.5 px-3 text-right ${pnlCls}">${fmtNum(item.pnl, 2)}</td>
+              <td class="py-2.5 px-2.5 text-right"><span class="px-2 py-0.5 rounded-md text-xs font-bold ${badgeCls}">${fmtPct(item.pnlPct, 2, true)}</span></td>
+              <td class="py-2.5 px-2.5 text-right font-bold text-sky-600 dark:text-sky-400">${fmtPct(item.weight)}</td>
+              <td class="py-2 px-2 text-right">
+                <input type="number" min="0" step="0.1" value="${item.divPerShare}" data-id="${escapeAttr(item.id)}" data-field="divPerShare"
+                  class="cell-edit w-20 text-right font-semibold text-emerald-700 dark:text-emerald-300" />
+              </td>
+              <td class="py-2.5 px-2.5 text-right font-semibold text-amber-600 dark:text-amber-400">${fmtPct(item.yoc)}</td>
+              <td class="py-2.5 px-3">
+                <span class="inline-flex items-center gap-1.5 text-xs">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${c}"></span>
+                  <span class="truncate max-w-[180px]" title="${escapeAttr(item.sector)}">${escapeHtml(item.sector)}</span>
+                </span>
+              </td>
+              ${equalCell}
+              ${objCells}
+              <td class="py-2 px-3 text-center">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-quick-buy="${escapeAttr(item.id)}" title="Acheter plus"
+                    class="px-2 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 cursor-pointer">+Achat</button>
+                  <button type="button" data-quick-sell="${escapeAttr(item.id)}" title="Vendre une partie"
+                    class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 cursor-pointer">-Vente</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        const footCost = filtered.reduce((s, i) => s + i.cost, 0);
+        const footVal = filtered.reduce((s, i) => s + i.val, 0);
+        const footPnl = footVal - footCost;
+        const footPnlPct = footCost > 0 ? (footPnl / footCost) * 100 : 0;
+        const footWeight = filtered.reduce((s, i) => s + i.weight, 0);
+        const footDivAnnual = filtered.reduce((s, i) => s + i.divAnnual, 0);
+        const footYoc = footCost > 0 ? (footDivAnnual / footCost) * 100 : 0;
+
+        document.getElementById('holdings-table-foot').innerHTML = `
+          <tr>
+            <td class="py-3 px-3 sticky left-0 z-10 bg-slate-100 dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800">TOTAL (${filtered.length})</td>
+            <td class="py-3 px-2.5 text-right">${filtered.reduce((s, i) => s + i.qty, 0)}</td>
+            <td class="py-3 px-2.5 text-right text-slate-400">—</td>
+            <td class="py-3 px-3 text-right">${fmtNum(footCost)}</td>
+            <td class="py-3 px-2.5 text-right text-slate-400">—</td>
+            <td class="py-3 px-3 text-right">${fmtNum(footVal)}</td>
+            <td class="py-3 px-3 text-right ${footPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtNum(footPnl, 2)}</td>
+            <td class="py-3 px-2.5 text-right ${footPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtPct(footPnlPct, 2, true)}</td>
+            <td class="py-3 px-2.5 text-right text-sky-600 dark:text-sky-400">${fmtPct(footWeight)}</td>
+            <td class="py-3 px-2.5 text-right text-amber-600 dark:text-amber-400">${fmtNum(footDivAnnual)}</td>
+            <td class="py-3 px-2.5 text-right text-amber-600 dark:text-amber-400">${fmtPct(footYoc)}</td>
+            <td class="py-3 px-3 text-xs text-slate-500">Ref égal : ${fmtMAD(m.equalCostTarget)}</td>
+            ${state.showEqualBench ? '<td class="equal-col py-3 px-2.5 text-right text-slate-400">—</td>' : ''}
+            ${state.showObjectives ? '<td colspan="6" class="obj-col py-3 px-2.5 text-right text-xs text-slate-400">Objectifs sur CMP</td>' : ''}
+            <td class="py-3 px-3 text-center text-slate-400">—</td>
+          </tr>
+        `;
+
+        tbody.querySelectorAll('input.cell-edit').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const id = e.target.getAttribute('data-id');
+            const field = e.target.getAttribute('data-field');
+            const h = state.holdings.find(x => x.id === id);
+            const v = parseFloat(String(e.target.value).replace(',', '.'));
+            if (h && field && Number.isFinite(v) && v >= 0) {
+              h[field] = v;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('button[data-quick-buy]').forEach(btn => {
+          btn.addEventListener('click', () => openTxModal('BUY', btn.getAttribute('data-quick-buy')));
+        });
+        tbody.querySelectorAll('button[data-quick-sell]').forEach(btn => {
+          btn.addEventListener('click', () => openTxModal('SELL', btn.getAttribute('data-quick-sell')));
+        });
+      }
+
+      // Render Tab 3: Dividends & Projections (Matches User's Dividend Sheet)
+      function renderDividends(m) {
+        document.getElementById('div-kpi-gross').textContent = fmtMAD(m.projectedGrossDiv);
+        document.getElementById('div-kpi-annual').textContent = fmtMAD(m.projectedAnnualDiv);
+        document.getElementById('div-kpi-monthly-avg').textContent = `Moyenne : ${fmtMAD(m.projectedAnnualDiv / 12)} / mois`;
+        document.getElementById('div-kpi-received-total').textContent = fmtMAD(m.dividendsReceivedTotal);
+        document.getElementById('div-kpi-received-count').textContent = `${m.receivedRowsCount} ligne(s) marquée(s) "Oui"`;
+        document.getElementById('div-kpi-yoc').textContent = fmtPct(m.yieldOnCost);
+        document.getElementById('div-kpi-yield-market').textContent = `Rendement marché net : ${fmtPct(m.marketYield)}`;
+
+        document.getElementById('input-ir-rate').value = state.irRate;
+        document.getElementById('th-ir-label').textContent = fmtPct(state.irRate);
+
+        document.querySelectorAll('.ir-preset-btn').forEach(btn => {
+          const preset = Number(btn.getAttribute('data-ir-preset'));
+          const active = Math.abs(preset - Number(state.irRate)) < 0.01;
+          btn.className = active
+            ? 'ir-preset-btn py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white cursor-pointer'
+            : 'ir-preset-btn py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+        });
+
+        // Toggle mode buttons
+        const btnProj = document.getElementById('btn-div-mode-projected');
+        const btnRec = document.getElementById('btn-div-mode-received');
+        if (state.divChartMode === 'projected') {
+          btnProj.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer';
+          btnRec.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer';
+        } else {
+          btnRec.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition cursor-pointer';
+          btnProj.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer';
+        }
+
+        // Monthly values array (12 months) derived from payDate or payMonth
+        const monthlyVals = new Array(12).fill(0);
+        m.items.forEach(item => {
+          if (state.divChartMode === 'received' && !item.received) return;
+          let monthIdx = Math.max(0, Math.min(11, (Number(item.payMonth) || 6) - 1));
+          if (item.payDate && /^\d{4}-\d{2}-\d{2}$/.test(item.payDate)) {
+            const parsedM = parseInt(item.payDate.slice(5, 7), 10);
+            if (parsedM >= 1 && parsedM <= 12) monthIdx = parsedM - 1;
+          }
+          monthlyVals[monthIdx] += item.divAnnual;
+        });
+
+        // Month filter banner
+        const banner = document.getElementById('div-month-filter-banner');
+        if (state.divSelectedMonth !== null) {
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+          document.getElementById('div-month-filter-text').textContent = `Filtre actif : Versements prévus en ${MONTHS_FR[state.divSelectedMonth]}`;
+        } else {
+          banner.classList.add('hidden');
+          banner.classList.remove('flex');
+        }
+
+        // Chart
+        if (typeof Chart !== 'undefined') {
+          const canvas = document.getElementById('chart-dividends-monthly');
+          if (charts.dividendsMonthly) charts.dividendsMonthly.destroy();
+          const textColor = state.darkMode ? '#cbd5e1' : '#334155';
+          const gridColor = state.darkMode ? 'rgba(51,65,85,0.35)' : 'rgba(203,213,225,0.65)';
+
+          charts.dividendsMonthly = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: MONTHS_FR,
+              datasets: [{
+                label: state.divChartMode === 'projected' ? 'Dividende Net Projeté (DH)' : 'Dividende Net Reçu (DH)',
+                data: monthlyVals.map(v => Number(v.toFixed(2))),
+                backgroundColor: MONTHS_FR.map((_, idx) =>
+                  state.divSelectedMonth === idx
+                    ? '#38bdf8'
+                    : state.divChartMode === 'projected'
+                      ? '#10b981'
+                      : '#f59e0b'
+                ),
+                borderRadius: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              onClick: (_, elements) => {
+                if (elements && elements.length > 0) {
+                  const idx = elements[0].index;
+                  state.divSelectedMonth = state.divSelectedMonth === idx ? null : idx;
+                  renderDividends(computeMetrics());
+                }
+              },
+              plugins: {
+                datalabels: {
+                  anchor: 'end',
+                  align: 'top',
+                  color: textColor,
+                  font: { size: 10, weight: '700' },
+                  formatter: v => v > 0 ? `${Math.round(v)} DH` : ''
+                },
+                legend: { display: false }
+              },
+              scales: {
+                x: { ticks: { color: textColor }, grid: { display: false } },
+                y: { ticks: { color: textColor }, grid: { color: gridColor }, suggestedMax: Math.max(...monthlyVals, 500) * 1.18 }
+              }
+            }
+          });
+        }
+
+        // Table matching exact user sheet order & columns
+        const list = m.items.filter(item => {
+          if (state.divSelectedMonth === null) return true;
+          let monthIdx = Math.max(0, Math.min(11, (Number(item.payMonth) || 6) - 1));
+          if (item.payDate && /^\d{4}-\d{2}-\d{2}$/.test(item.payDate)) {
+            const parsedM = parseInt(item.payDate.slice(5, 7), 10);
+            if (parsedM >= 1 && parsedM <= 12) monthIdx = parsedM - 1;
+          }
+          return monthIdx === state.divSelectedMonth;
+        });
+
+        document.getElementById('dividends-table-body').innerHTML = list.map(item => {
+          const isRec = Boolean(item.received);
+          const recBtnCls = isRec
+            ? 'bg-emerald-600 text-white border-emerald-500'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700';
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 ${isRec ? 'bg-emerald-500/5' : ''}">
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(item.name)}</td>
+              <td class="py-2.5 px-2.5 text-right font-semibold">${item.qty}</td>
+              <td class="py-2 px-2.5 text-center">
+                <input type="date" value="${escapeAttr(item.exDate || '')}" data-exdate-id="${escapeAttr(item.id)}"
+                  class="cell-edit text-xs text-slate-700 dark:text-slate-200" />
+              </td>
+              <td class="py-2 px-2.5 text-center">
+                <input type="date" value="${escapeAttr(item.payDate || '')}" data-paydate-id="${escapeAttr(item.id)}"
+                  class="cell-edit text-xs font-medium text-purple-700 dark:text-purple-300" />
+              </td>
+              <td class="py-2 px-2.5 text-right">
+                <input type="number" min="0" step="0.1" value="${item.divBrut}" data-div-id="${escapeAttr(item.id)}"
+                  class="cell-edit w-20 text-right font-bold text-amber-700 dark:text-amber-300" />
+              </td>
+              <td class="py-2.5 px-2.5 text-right text-slate-500 dark:text-slate-400">${fmtPct(state.irRate)}</td>
+              <td class="py-2.5 px-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">${fmtNum(item.divNetPerShare)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold text-amber-600 dark:text-amber-400">${fmtNum(item.divAnnual)}</td>
+              <td class="py-2 px-3 text-center">
+                <button type="button" data-toggle-rec="${escapeAttr(item.id)}"
+                  class="px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${recBtnCls}">
+                  ${isRec ? '✓ Oui' : 'En attente'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        const footGross = list.reduce((s, i) => s + i.divGrossAnnual, 0);
+        const footNet = list.reduce((s, i) => s + i.divAnnual, 0);
+        const footRec = list.filter(i => i.received).reduce((s, i) => s + i.divAnnual, 0);
+
+        document.getElementById('dividends-table-foot').innerHTML = `
+          <tr>
+            <td colspan="4" class="py-3 px-3 text-emerald-700 dark:text-emerald-300">
+              TOTAL Dividendes Net Projetés (${list.length} valeurs) • <span class="text-amber-600 dark:text-amber-300">Dont Reçus ("Oui") : ${fmtMAD(footRec)}</span>
+            </td>
+            <td class="py-3 px-2.5 text-right text-slate-600 dark:text-slate-300">${fmtNum(footGross)}</td>
+            <td class="py-3 px-2.5 text-right text-slate-500">${fmtPct(state.irRate)}</td>
+            <td class="py-3 px-2.5 text-right text-slate-400">—</td>
+            <td class="py-3 px-3 text-right text-base text-emerald-700 dark:text-emerald-300">${fmtMAD(footNet)}</td>
+            <td class="py-3 px-3 text-center text-xs text-amber-600 dark:text-amber-300">${fmtMAD(footRec)}</td>
+          </tr>
+        `;
+
+        // Bind Dividend Brut/Action input
+        document.querySelectorAll('input[data-div-id]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const h = state.holdings.find(x => x.id === e.target.getAttribute('data-div-id'));
+            const v = parseFloat(String(e.target.value).replace(',', '.'));
+            if (h && Number.isFinite(v) && v >= 0) {
+              h.divPerShare = v;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        // Bind Date Détachement
+        document.querySelectorAll('input[data-exdate-id]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const h = state.holdings.find(x => x.id === e.target.getAttribute('data-exdate-id'));
+            if (h) {
+              h.exDate = e.target.value;
+              saveState();
+            }
+          });
+        });
+
+        // Bind Date Paiement
+        document.querySelectorAll('input[data-paydate-id]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const h = state.holdings.find(x => x.id === e.target.getAttribute('data-paydate-id'));
+            if (h) {
+              h.payDate = e.target.value;
+              if (e.target.value && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+                h.payMonth = parseInt(e.target.value.slice(5, 7), 10) || h.payMonth;
+              }
+              saveState();
+              renderDividends(computeMetrics());
+            }
+          });
+        });
+
+        // Bind Reçu ? toggle
+        document.querySelectorAll('button[data-toggle-rec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const h = state.holdings.find(x => x.id === btn.getAttribute('data-toggle-rec'));
+            if (h) {
+              h.received = !h.received;
+              saveState();
+              renderAll();
+              showToast(h.received ? `${h.name} marqué comme reçu ("Oui").` : `${h.name} remis en attente.`, 'info');
+            }
+          });
+        });
+      }
+
+      // Render Tab 4: Transactions & History
+      function renderTransactions(m) {
+        const realEl = document.getElementById('tx-kpi-realized');
+        realEl.textContent = fmtMAD(m.realizedPnl, 2, true);
+        realEl.className = `mt-2 text-2xl font-extrabold tabular-nums ${m.realizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        document.getElementById('tx-kpi-dividends').textContent = fmtMAD(m.dividendsReceivedTotal);
+        document.getElementById('tx-kpi-count').textContent = `${state.transactions.length} opération(s) enregistrée(s)`;
+
+        const tbody = document.getElementById('tx-history-body');
+        if (state.transactions.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">
+                Aucune opération enregistrée pour le moment. Cliquez sur <strong>+ Nouvelle Transaction</strong> pour loguer un achat, une vente ou un dividende.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = state.transactions.map(tx => {
+          const badges = {
+            BUY: '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">ACHAT</span>',
+            SELL: '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">VENTE</span>',
+            DIVIDEND: '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">DIVIDENDE</span>'
+          };
+          const realTxt = tx.type === 'SELL'
+            ? `<span class="font-bold ${tx.realizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtMAD(tx.realizedPnl, 2, true)}</span>`
+            : '—';
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(tx.date)}</td>
+              <td class="py-2.5 px-3">${badges[tx.type] || tx.type}</td>
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(tx.stockName)}</td>
+              <td class="py-2.5 px-3 text-right">${tx.type === 'DIVIDEND' ? '—' : tx.qty}</td>
+              <td class="py-2.5 px-3 text-right">${tx.type === 'DIVIDEND' ? '—' : fmtNum(tx.price)}</td>
+              <td class="py-2.5 px-3 text-right font-bold">${fmtMAD(tx.totalAmount)}</td>
+              <td class="py-2.5 px-3 text-right">${realTxt}</td>
+              <td class="py-2.5 px-3 text-center">
+                <button type="button" data-del-tx="${escapeAttr(tx.id)}"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 cursor-pointer">
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('button[data-del-tx]').forEach(btn => {
+          btn.addEventListener('click', () => revertAndDeleteTransaction(btn.getAttribute('data-del-tx')));
+        });
+      }
+
+      // Render Tab 5: Long Term Compound Projection
+      function renderLongTermProjection(m) {
+        const startCapital = m.totalWealth;
+        document.getElementById('proj-initial-label').textContent = fmtMAD(startCapital, 0);
+        document.getElementById('proj-monthly-val').textContent = `${fmtNum(state.projMonthlyContrib, 0)} DH / mois`;
+        document.getElementById('proj-yield-val').textContent = fmtPct(state.projDivYield);
+        document.getElementById('proj-growth-val').textContent = fmtPct(state.projCapGrowth);
+
+        document.querySelectorAll('.horizon-btn').forEach(btn => {
+          const h = Number(btn.getAttribute('data-horizon'));
+          btn.className = h === state.projHorizon
+            ? 'horizon-btn py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-emerald-600 text-white cursor-pointer'
+            : 'horizon-btn py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer';
+        });
+
+        const years = state.projHorizon;
+        const labels = ['Aujourd’hui'];
+        const capSeries = [Math.round(startCapital)];
+        const contribSeries = [Math.round(startCapital)];
+        const divSeries = [Math.round(startCapital * (state.projDivYield / 100))];
+
+        let capital = startCapital;
+        let totalContributed = startCapital;
+        const annualContrib = state.projMonthlyContrib * 12;
+        const gRate = state.projCapGrowth / 100;
+        const dRate = state.projDivYield / 100;
+
+        for (let y = 1; y <= years; y++) {
+          const annualDiv = (capital + annualContrib * 0.5) * dRate;
+          capital = capital * (1 + gRate) + annualContrib + (state.projReinvest ? annualDiv : 0);
+          totalContributed += annualContrib;
+
+          labels.push(`Année ${y}`);
+          capSeries.push(Math.round(capital));
+          contribSeries.push(Math.round(totalContributed));
+          divSeries.push(Math.round(capital * dRate));
+        }
+
+        const finalCap = capSeries[capSeries.length - 1];
+        const finalDiv = divSeries[divSeries.length - 1];
+        const compoundGain = finalCap - totalContributed;
+        const mult = totalContributed > 0 ? finalCap / totalContributed : 1;
+
+        document.getElementById('proj-final-capital').textContent = fmtMAD(finalCap, 0);
+        document.getElementById('proj-total-contrib').textContent = `Dont versements cumulés : ${fmtMAD(totalContributed, 0)}`;
+        document.getElementById('proj-final-div-annual').textContent = `${fmtMAD(finalDiv, 0)} / an`;
+        document.getElementById('proj-final-div-monthly').textContent = `Soit ~${fmtMAD(finalDiv / 12, 0)} / mois passifs`;
+        document.getElementById('proj-compound-gain').textContent = fmtMAD(compoundGain, 0, true);
+        document.getElementById('proj-multiplier').textContent = `Multiplicateur : ${mult.toFixed(2)}x`;
+
+        if (typeof Chart !== 'undefined') {
+          const canvas = document.getElementById('chart-longterm-projection');
+          if (charts.longTermProj) charts.longTermProj.destroy();
+          const textColor = state.darkMode ? '#cbd5e1' : '#334155';
+          const gridColor = state.darkMode ? 'rgba(51,65,85,0.35)' : 'rgba(203,213,225,0.65)';
+
+          charts.longTermProj = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Capital Projeté (DH)',
+                  data: capSeries,
+                  borderColor: '#10b981',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  fill: true,
+                  tension: 0.3,
+                  borderWidth: 2.5
+                },
+                {
+                  label: 'Capital Versé Cumulé (DH)',
+                  data: contribSeries,
+                  borderColor: '#64748b',
+                  borderDash: [5, 5],
+                  fill: false,
+                  tension: 0.2,
+                  borderWidth: 2
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                datalabels: { display: false },
+                legend: { labels: { color: textColor, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: {
+                    label: ctx => ` ${ctx.dataset.label}: ${fmtMAD(ctx.raw, 0)}`
+                  }
+                }
+              },
+              scales: {
+                x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+                y: {
+                  ticks: { color: textColor, font: { size: 11 }, callback: v => `${(v / 1000).toFixed(0)}k` },
+                  grid: { color: gridColor }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // Render Tab 6: Watchlist & Alerts
+      function renderWatchlist() {
+        let countBuy = 0, countNear = 0, countFar = 0, countPending = 0;
+
+        const rows = state.watchlist.map(w => {
+          // Match live price from holdings if owned
+          const owned = state.holdings.find(h => h.name.toUpperCase() === w.name.toUpperCase());
+          const currentPrice = owned ? owned.price : w.manualPrice;
+          let diffPct = null;
+          let statusHtml = '';
+
+          if (currentPrice !== null && Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
+            diffPct = ((Number(currentPrice) - w.targetPrice) / w.targetPrice) * 100;
+            if (diffPct <= 0) {
+              countBuy++;
+              statusHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">ACHAT • Prix Atteint</span>';
+            } else if (diffPct <= state.wlThresholdPct) {
+              countNear++;
+              statusHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">PROCHE • Surveiller</span>';
+            } else {
+              countFar++;
+              statusHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">LOIN • Attendre</span>';
+            }
+          } else {
+            countPending++;
+            statusHtml = '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-400">EN ATTENTE COURS</span>';
+          }
+
+          const estQty = w.targetPrice > 0 ? Math.floor(state.wlBudget / w.targetPrice) : 0;
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(w.name)}</td>
+              <td class="py-2 px-3 text-right">
+                <input type="number" min="0.1" step="0.5" value="${w.targetPrice}" data-wl-target="${escapeAttr(w.id)}"
+                  class="cell-edit w-24 text-right font-bold text-sky-600 dark:text-sky-400" />
+              </td>
+              <td class="py-2 px-3 text-right">
+                ${owned
+                  ? `<span class="font-bold text-slate-800 dark:text-slate-100" title="Synchronisé avec le portefeuille">${fmtNum(owned.price)}</span>`
+                  : `<input type="number" min="0" step="0.1" placeholder="Saisir..." value="${w.manualPrice ?? ''}" data-wl-price="${escapeAttr(w.id)}"
+                      class="cell-edit w-24 text-right font-semibold" />`
+                }
+              </td>
+              <td class="py-2.5 px-3 text-right font-bold ${diffPct === null ? 'text-slate-400' : diffPct <= 0 ? 'text-emerald-600 dark:text-emerald-400' : diffPct <= state.wlThresholdPct ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}">
+                ${diffPct === null ? '—' : fmtPct(diffPct, 2, true)}
+              </td>
+              <td class="py-2.5 px-3 text-center">${statusHtml}</td>
+              <td class="py-2.5 px-3 text-right font-semibold">${estQty} titres</td>
+              <td class="py-2.5 px-3 text-center">
+                ${owned
+                  ? `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">${owned.qty} en portefeuille</span>`
+                  : '<span class="text-xs text-slate-400">Hors portefeuille</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('wl-summary-pills').innerHTML = `
+          <span class="px-3 py-1 rounded-full font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Zone d'Achat : ${countBuy}</span>
+          <span class="px-3 py-1 rounded-full font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">Proches (≤ ${state.wlThresholdPct}%) : ${countNear}</span>
+          <span class="px-3 py-1 rounded-full font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">Éloignés : ${countFar}</span>
+          <span class="px-3 py-1 rounded-full font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-300">Sans cours saisi : ${countPending}</span>
+        `;
+
+        const tbody = document.getElementById('watchlist-table-body');
+        tbody.innerHTML = rows;
+
+        tbody.querySelectorAll('input[data-wl-target]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const item = state.watchlist.find(x => x.id === e.target.getAttribute('data-wl-target'));
+            const v = parseFloat(String(e.target.value).replace(',', '.'));
+            if (item && Number.isFinite(v) && v > 0) {
+              item.targetPrice = v;
+              saveState();
+              renderWatchlist();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('input[data-wl-price]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const item = state.watchlist.find(x => x.id === e.target.getAttribute('data-wl-price'));
+            const raw = String(e.target.value).trim();
+            if (!item) return;
+            if (!raw) {
+              item.manualPrice = null;
+            } else {
+              const v = parseFloat(raw.replace(',', '.'));
+              if (Number.isFinite(v) && v >= 0) item.manualPrice = v;
+            }
+            saveState();
+            renderWatchlist();
+          });
+        });
+      }
+
+      // Transaction Modal Logic (BUY / SELL / DIVIDEND)
+      function openTxModal(type = 'BUY', preselectId = null) {
+        state.txModalType = type;
+        const modal = document.getElementById('tx-modal');
+        document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+
+        const sectorSelect = document.getElementById('tx-new-sector');
+        sectorSelect.innerHTML = Object.keys(SECTOR_COLORS)
+          .map(sec => `<option value="${escapeAttr(sec)}">${escapeHtml(sec)}</option>`)
+          .join('');
+
+        syncTxModalUI(preselectId);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeTxModal() {
+        const modal = document.getElementById('tx-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function syncTxModalUI(preselectId = null) {
+        const type = state.txModalType;
+        document.querySelectorAll('.tx-type-btn').forEach(btn => {
+          const t = btn.getAttribute('data-tx-type');
+          if (t === type) {
+            const bg = type === 'BUY' ? 'bg-emerald-600 text-white' : type === 'SELL' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-slate-950';
+            btn.className = `tx-type-btn py-2 rounded-lg text-xs font-bold cursor-pointer ${bg}`;
+          } else {
+            btn.className = 'tx-type-btn py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
+          }
+        });
+
+        const stockSelect = document.getElementById('tx-stock-select');
+        const options = state.holdings.map(h => `<option value="${escapeAttr(h.id)}">${escapeHtml(h.name)} (Qté: ${h.qty} • CMP: ${fmtNum(h.cmp)})</option>`);
+        if (type === 'BUY') {
+          options.push('<option value="__NEW__">+ Ajouter une nouvelle valeur...</option>');
+        }
+        stockSelect.innerHTML = options.join('');
+        if (preselectId && state.holdings.some(h => h.id === preselectId)) {
+          stockSelect.value = preselectId;
+        }
+
+        const isDiv = type === 'DIVIDEND';
+        document.getElementById('tx-qty-group').classList.toggle('hidden', isDiv);
+        document.getElementById('tx-fees-group').classList.toggle('hidden', isDiv);
+        document.getElementById('tx-price-label').textContent = isDiv ? 'Dividende Net Reçu (DH)' : 'Prix Unitaire (DH)';
+
+        const selected = state.holdings.find(h => h.id === stockSelect.value);
+        if (selected) {
+          document.getElementById('tx-price').value = isDiv
+            ? Number((selected.qty * selected.divPerShare).toFixed(2))
+            : selected.price;
+        }
+
+        updateTxPreview();
+      }
+
+      function updateTxPreview() {
+        const type = state.txModalType;
+        const stockVal = document.getElementById('tx-stock-select').value;
+        document.getElementById('tx-new-stock-fields').classList.toggle('hidden', !(type === 'BUY' && stockVal === '__NEW__'));
+        if (type === 'BUY' && stockVal === '__NEW__') {
+          document.getElementById('tx-new-stock-fields').classList.add('grid');
+        } else {
+          document.getElementById('tx-new-stock-fields').classList.remove('grid');
+        }
+
+        const qty = Math.max(0, Math.floor(Number(document.getElementById('tx-qty').value) || 0));
+        const price = Math.max(0, Number(document.getElementById('tx-price').value) || 0);
+        const fees = Math.max(0, Number(document.getElementById('tx-fees').value) || 0);
+        const holding = state.holdings.find(h => h.id === stockVal);
+
+        const secLabel = document.getElementById('tx-preview-secondary-label');
+        const secVal = document.getElementById('tx-preview-secondary-val');
+
+        if (type === 'BUY') {
+          const total = qty * price + fees;
+          document.getElementById('tx-preview-total').textContent = fmtMAD(total);
+          secLabel.textContent = 'Nouveau CMP Pondéré :';
+          if (holding) {
+            const newQty = holding.qty + qty;
+            const newCmp = newQty > 0 ? ((holding.qty * holding.cmp) + total) / newQty : price;
+            secVal.textContent = `${fmtNum(newCmp)} DH (Qté: ${newQty})`;
+          } else {
+            const newCmp = qty > 0 ? total / qty : price;
+            secVal.textContent = `${fmtNum(newCmp)} DH (Nouvelle ligne)`;
+          }
+        } else if (type === 'SELL') {
+          const total = Math.max(0, qty * price - fees);
+          document.getElementById('tx-preview-total').textContent = fmtMAD(total);
+          secLabel.textContent = '+/- Value Réalisée Estimée :';
+          if (holding) {
+            const realized = total - (qty * holding.cmp);
+            secVal.textContent = fmtMAD(realized, 2, true);
+          } else {
+            secVal.textContent = '—';
+          }
+        } else {
+          document.getElementById('tx-preview-total').textContent = fmtMAD(price);
+          secLabel.textContent = 'Impact Cash & Profit Net :';
+          secVal.textContent = `+${fmtMAD(price)}`;
+        }
+      }
+
+      function submitTransaction() {
+        const type = state.txModalType;
+        const date = document.getElementById('tx-date').value || new Date().toISOString().slice(0, 10);
+        const stockVal = document.getElementById('tx-stock-select').value;
+        const qty = Math.max(0, Math.floor(Number(document.getElementById('tx-qty').value) || 0));
+        const price = Math.max(0, Number(document.getElementById('tx-price').value) || 0);
+        const fees = Math.max(0, Number(document.getElementById('tx-fees').value) || 0);
+
+        if (type === 'BUY') {
+          if (qty <= 0 || price <= 0) {
+            showToast('Veuillez saisir une quantité et un prix valides.', 'warning');
+            return;
+          }
+          const totalCost = qty * price + fees;
+
+          if (stockVal === '__NEW__') {
+            const rawName = document.getElementById('tx-new-name').value.trim().toUpperCase();
+            const sector = document.getElementById('tx-new-sector').value;
+            if (!rawName) {
+              showToast('Veuillez saisir le nom de la nouvelle action.', 'warning');
+              return;
+            }
+            const newId = `stock_${Date.now()}`;
+            const cmp = Number((totalCost / qty).toFixed(2));
+            state.holdings.push({
+              id: newId,
+              name: rawName,
+              qty,
+              cmp,
+              price,
+              sector,
+              divPerShare: 0,
+              payMonth: 6
+            });
+            state.cash = Math.max(0, Number((state.cash - totalCost).toFixed(2)));
+            state.transactions.unshift({
+              id: `tx_${Date.now()}`,
+              date,
+              type: 'BUY',
+              stockId: newId,
+              stockName: rawName,
+              qty,
+              price,
+              fees,
+              totalAmount: totalCost,
+              prevQty: 0,
+              prevCmp: 0,
+              realizedPnl: 0
+            });
+          } else {
+            const h = state.holdings.find(x => x.id === stockVal);
+            if (!h) return;
+            const prevQty = h.qty;
+            const prevCmp = h.cmp;
+            const newQty = prevQty + qty;
+            const newCmp = ((prevQty * prevCmp) + totalCost) / newQty;
+
+            h.qty = newQty;
+            h.cmp = Number(newCmp.toFixed(2));
+            state.cash = Math.max(0, Number((state.cash - totalCost).toFixed(2)));
+
+            state.transactions.unshift({
+              id: `tx_${Date.now()}`,
+              date,
+              type: 'BUY',
+              stockId: h.id,
+              stockName: h.name,
+              qty,
+              price,
+              fees,
+              totalAmount: totalCost,
+              prevQty,
+              prevCmp,
+              realizedPnl: 0
+            });
+          }
+          showToast('Achat enregistré et CMP mis à jour.', 'success');
+        } else if (type === 'SELL') {
+          const h = state.holdings.find(x => x.id === stockVal);
+          if (!h || qty <= 0 || qty > h.qty || price <= 0) {
+            showToast('Quantité de vente invalide ou supérieure à votre position.', 'warning');
+            return;
+          }
+          const proceeds = Math.max(0, qty * price - fees);
+          const realizedPnl = proceeds - (qty * h.cmp);
+          const prevQty = h.qty;
+          const prevCmp = h.cmp;
+
+          h.qty = prevQty - qty;
+          if (h.qty === 0) {
+            state.holdings = state.holdings.filter(x => x.id !== h.id);
+          }
+          state.cash = Number((state.cash + proceeds).toFixed(2));
+
+          state.transactions.unshift({
+            id: `tx_${Date.now()}`,
+            date,
+            type: 'SELL',
+            stockId: h.id,
+            stockName: h.name,
+            stockSector: h.sector,
+            stockDiv: h.divPerShare,
+            stockMonth: h.payMonth,
+            qty,
+            price,
+            fees,
+            totalAmount: proceeds,
+            prevQty,
+            prevCmp,
+            realizedPnl: Number(realizedPnl.toFixed(2))
+          });
+          showToast(`Vente enregistrée (${fmtMAD(realizedPnl, 2, true)} réalisée).`, 'success');
+        } else if (type === 'DIVIDEND') {
+          const h = state.holdings.find(x => x.id === stockVal);
+          if (!h || price <= 0) {
+            showToast('Veuillez saisir un montant de dividende valide.', 'warning');
+            return;
+          }
+          state.cash = Number((state.cash + price).toFixed(2));
+          state.transactions.unshift({
+            id: `tx_${Date.now()}`,
+            date,
+            type: 'DIVIDEND',
+            stockId: h.id,
+            stockName: h.name,
+            qty: h.qty,
+            price,
+            fees: 0,
+            totalAmount: price,
+            realizedPnl: 0
+          });
+          showToast(`Dividende de ${fmtMAD(price)} ajouté à votre historique.`, 'success');
+        }
+
+        document.getElementById('input-cash-overview').value = state.cash;
+        saveState();
+        closeTxModal();
+        renderAll();
+      }
+
+      // Revert & Delete Transaction cleanly (just like in the video)
+      function revertAndDeleteTransaction(txId) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+
+        if (tx.type === 'BUY') {
+          const h = state.holdings.find(x => x.id === tx.stockId);
+          if (h) {
+            if (tx.prevQty === 0) {
+              state.holdings = state.holdings.filter(x => x.id !== tx.stockId);
+            } else {
+              h.qty = tx.prevQty;
+              h.cmp = tx.prevCmp;
+            }
+          }
+          state.cash = Number((state.cash + tx.totalAmount).toFixed(2));
+        } else if (tx.type === 'SELL') {
+          let h = state.holdings.find(x => x.id === tx.stockId);
+          if (h) {
+            h.qty = tx.prevQty;
+            h.cmp = tx.prevCmp;
+          } else {
+            state.holdings.push({
+              id: tx.stockId,
+              name: tx.stockName,
+              qty: tx.prevQty,
+              cmp: tx.prevCmp,
+              price: tx.price,
+              sector: tx.stockSector || 'Banques',
+              divPerShare: tx.stockDiv || 0,
+              payMonth: tx.stockMonth || 6
+            });
+          }
+          state.cash = Math.max(0, Number((state.cash - tx.totalAmount).toFixed(2)));
+        } else if (tx.type === 'DIVIDEND') {
+          state.cash = Math.max(0, Number((state.cash - tx.totalAmount).toFixed(2)));
+        }
+
+        state.transactions = state.transactions.filter(t => t.id !== txId);
+        document.getElementById('input-cash-overview').value = state.cash;
+        saveState();
+        renderAll();
+        showToast('Opération supprimée et impact annulé.', 'info');
+      }
+
+      // Export & Import Handlers
+      function exportCSV() {
+        const m = computeMetrics();
+        const headers = ['Désignation', 'Qté', 'CMP', 'Coût de Revient', 'Dernier Cours', 'Valorisation', '+/- Value', '+/- %', '% Poids', 'Div/Action', 'YoC %', 'Secteur'];
+        const rows = m.items.map(i => [
+          `"${i.name}"`, i.qty, i.cmp.toFixed(2), i.cost.toFixed(2), i.price.toFixed(2),
+          i.val.toFixed(2), i.pnl.toFixed(2), i.pnlPct.toFixed(2), i.weight.toFixed(2),
+          i.divPerShare.toFixed(2), i.yoc.toFixed(2), `"${i.sector}"`
+        ]);
+        const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `bourse_casablanca_portfolio_${new Date().toISOString().slice(0, 10)}.csv`);
+        showToast('Fichier CSV exporté.', 'success');
+      }
+
+      function exportJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          cash: state.cash,
+          holdings: state.holdings,
+          watchlist: state.watchlist,
+          transactions: state.transactions
+        };
+        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `bourse_casablanca_backup_${new Date().toISOString().slice(0, 10)}.json`);
+        showToast('Sauvegarde JSON téléchargée.', 'success');
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function handleImportJSON(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.holdings)) throw new Error('Invalid JSON');
+            state.holdings = parsed.holdings;
+            if (Array.isArray(parsed.watchlist)) state.watchlist = parsed.watchlist;
+            if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+            if (Number.isFinite(Number(parsed.cash))) state.cash = Number(parsed.cash);
+            document.getElementById('input-cash-overview').value = state.cash;
+            saveState();
+            renderAll();
+            showToast('Données importées avec succès.', 'success');
+          } catch (err) {
+            showToast('Fichier JSON invalide.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function resetToDefault() {
+        state.holdings = cloneArray(INITIAL_HOLDINGS);
+        state.watchlist = cloneArray(INITIAL_WATCHLIST);
+        state.transactions = [];
+        state.cash = 27;
+        state.irRate = 13.45;
+        state.holdingsSectorFilter = 'ALL';
+        state.divSelectedMonth = null;
+        document.getElementById('input-cash-overview').value = state.cash;
+        saveState();
+        renderAll();
+        showToast('Portefeuille et dividendes réinitialisés sur vos 17 valeurs.', 'info');
+      }
+
+      // Navigation Tabs
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.className = active
+            ? 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-emerald-600 text-white shadow-sm'
+            : 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80';
+        });
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+
+        renderAll();
+      }
+
+      function renderAll() {
+        const m = computeMetrics();
+        renderOverview(m);
+        renderHoldings(m);
+        renderDividends(m);
+        renderTransactions(m);
+        renderLongTermProjection(m);
+        renderWatchlist();
+      }
+
+      function bindEvents() {
+        // Navigation Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Theme Toggle
+        const toggleTheme = () => {
+          state.darkMode = !state.darkMode;
+          applyTheme();
+          saveState();
+          renderAll();
+        };
+        document.getElementById('btn-theme-mobile').addEventListener('click', toggleTheme);
+        document.getElementById('btn-theme-desktop').addEventListener('click', toggleTheme);
+
+        // Cash Input
+        const cashInp = document.getElementById('input-cash-overview');
+        cashInp.value = state.cash;
+        cashInp.addEventListener('change', () => {
+          const v = parseFloat(String(cashInp.value).replace(',', '.'));
+          state.cash = Number.isFinite(v) && v >= 0 ? v : 0;
+          cashInp.value = state.cash;
+          saveState();
+          renderAll();
+        });
+
+        // Holdings Controls
+        document.getElementById('holdings-search').addEventListener('input', e => {
+          state.holdingsSearch = e.target.value;
+          renderHoldings(computeMetrics());
+        });
+        document.getElementById('btn-toggle-objectives').addEventListener('click', () => {
+          state.showObjectives = !state.showObjectives;
+          saveState();
+          renderHoldings(computeMetrics());
+        });
+        document.getElementById('btn-toggle-equal-bench').addEventListener('click', () => {
+          state.showEqualBench = !state.showEqualBench;
+          saveState();
+          renderHoldings(computeMetrics());
+        });
+
+        // Dividends Controls
+        const irInput = document.getElementById('input-ir-rate');
+        irInput.value = state.irRate;
+        irInput.addEventListener('change', () => {
+          const v = parseFloat(String(irInput.value).replace(',', '.'));
+          if (Number.isFinite(v) && v >= 0 && v <= 50) {
+            state.irRate = v;
+            saveState();
+            renderAll();
+          }
+        });
+        document.querySelectorAll('.ir-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.irRate = Number(btn.getAttribute('data-ir-preset'));
+            saveState();
+            renderAll();
+          });
+        });
+        document.getElementById('btn-div-mode-projected').addEventListener('click', () => {
+          state.divChartMode = 'projected';
+          renderDividends(computeMetrics());
+        });
+        document.getElementById('btn-div-mode-received').addEventListener('click', () => {
+          state.divChartMode = 'received';
+          renderDividends(computeMetrics());
+        });
+        document.getElementById('btn-clear-div-month').addEventListener('click', () => {
+          state.divSelectedMonth = null;
+          renderDividends(computeMetrics());
+        });
+        document.getElementById('btn-record-dividend').addEventListener('click', () => openTxModal('DIVIDEND'));
+
+        // Transaction Modal Controls
+        document.getElementById('btn-open-tx-modal').addEventListener('click', () => openTxModal('BUY'));
+        document.getElementById('btn-tx-tab-new').addEventListener('click', () => openTxModal('BUY'));
+        document.getElementById('btn-close-tx-modal').addEventListener('click', closeTxModal);
+        document.getElementById('btn-cancel-tx-modal').addEventListener('click', closeTxModal);
+        document.getElementById('btn-submit-tx').addEventListener('click', submitTransaction);
+        document.getElementById('tx-modal').addEventListener('click', e => {
+          if (e.target.id === 'tx-modal') closeTxModal();
+        });
+
+        document.querySelectorAll('.tx-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.txModalType = btn.getAttribute('data-tx-type');
+            syncTxModalUI();
+          });
+        });
+
+        document.getElementById('tx-stock-select').addEventListener('change', () => {
+          const sel = state.holdings.find(h => h.id === document.getElementById('tx-stock-select').value);
+          if (sel && state.txModalType !== 'DIVIDEND') {
+            document.getElementById('tx-price').value = sel.price;
+          } else if (sel && state.txModalType === 'DIVIDEND') {
+            document.getElementById('tx-price').value = Number((sel.qty * sel.divPerShare).toFixed(2));
+          }
+          updateTxPreview();
+        });
+        document.getElementById('tx-qty').addEventListener('input', updateTxPreview);
+        document.getElementById('tx-price').addEventListener('input', updateTxPreview);
+        document.getElementById('tx-fees').addEventListener('input', updateTxPreview);
+
+        // Long Term Projection Controls
+        const monthlySlider = document.getElementById('proj-monthly-contrib');
+        const yieldSlider = document.getElementById('proj-div-yield');
+        const growthSlider = document.getElementById('proj-capital-growth');
+        const reinvestCheck = document.getElementById('proj-reinvest-div');
+
+        monthlySlider.value = state.projMonthlyContrib;
+        yieldSlider.value = state.projDivYield;
+        growthSlider.value = state.projCapGrowth;
+        reinvestCheck.checked = state.projReinvest;
+
+        monthlySlider.addEventListener('input', () => {
+          state.projMonthlyContrib = Number(monthlySlider.value);
+          saveState();
+          renderLongTermProjection(computeMetrics());
+        });
+        yieldSlider.addEventListener('input', () => {
+          state.projDivYield = Number(yieldSlider.value);
+          saveState();
+          renderLongTermProjection(computeMetrics());
+        });
+        growthSlider.addEventListener('input', () => {
+          state.projCapGrowth = Number(growthSlider.value);
+          saveState();
+          renderLongTermProjection(computeMetrics());
+        });
+        reinvestCheck.addEventListener('change', () => {
+          state.projReinvest = reinvestCheck.checked;
+          saveState();
+          renderLongTermProjection(computeMetrics());
+        });
+
+        document.querySelectorAll('.horizon-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.projHorizon = Number(btn.getAttribute('data-horizon'));
+            saveState();
+            renderLongTermProjection(computeMetrics());
+          });
+        });
+
+        // Watchlist Controls
+        const wlThresh = document.getElementById('wl-threshold-input');
+        const wlBudget = document.getElementById('wl-budget-input');
+        wlThresh.value = state.wlThresholdPct;
+        wlBudget.value = state.wlBudget;
+
+        wlThresh.addEventListener('change', () => {
+          const v = parseFloat(String(wlThresh.value).replace(',', '.'));
+          if (Number.isFinite(v) && v >= 0) {
+            state.wlThresholdPct = v;
+            saveState();
+            renderWatchlist();
+          }
+        });
+        wlBudget.addEventListener('change', () => {
+          const v = parseFloat(String(wlBudget.value).replace(',', '.'));
+          if (Number.isFinite(v) && v > 0) {
+            state.wlBudget = v;
+            saveState();
+            renderWatchlist();
+          }
+        });
+
+        // Export / Import / Reset
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+        document.getElementById('input-import-json').addEventListener('change', handleImportJSON);
+        document.getElementById('btn-reset-data').addEventListener('click', resetToDefault);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        applyTheme();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
