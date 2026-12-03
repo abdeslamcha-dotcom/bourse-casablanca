@@ -122,6 +122,19 @@
 
       <!-- Global Action Toolbar -->
       <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-save-change" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/25 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Save Change</span>
+        </button>
+
+        <span id="save-status-badge"
+          class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 tabular-nums">
+          Sauvegarde auto active
+        </span>
+
         <button id="btn-open-tx-modal" type="button"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/20 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
@@ -1036,7 +1049,13 @@
       // Persistence
       function saveState() {
         try {
+          const savedAt = new Date().toLocaleTimeString('fr-FR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            savedAt,
             darkMode: state.darkMode,
             cash: state.cash,
             irRate: state.irRate,
@@ -1053,7 +1072,35 @@
             projHorizon: state.projHorizon,
             projReinvest: state.projReinvest
           }));
-        } catch (e) { /* ignore */ }
+          const badge = document.getElementById('save-status-badge');
+          if (badge) {
+            badge.textContent = `Enregistré • ${savedAt}`;
+            badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 tabular-nums';
+          }
+          return savedAt;
+        } catch (e) {
+          showToast('Impossible d’enregistrer dans localStorage.', 'error');
+          return null;
+        }
+      }
+
+      function saveChangeExplicitly() {
+        const savedAt = saveState();
+        if (savedAt) {
+          const btn = document.getElementById('btn-save-change');
+          if (btn) {
+            const labelEl = btn.querySelector('span');
+            if (labelEl) labelEl.textContent = 'Saved ✓';
+            btn.classList.remove('bg-sky-600', 'hover:bg-sky-500');
+            btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+            setTimeout(() => {
+              if (labelEl) labelEl.textContent = 'Save Change';
+              btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+              btn.classList.add('bg-sky-600', 'hover:bg-sky-500');
+            }, 1400);
+          }
+          showToast(`Modifications enregistrées avec succès à ${savedAt} (portefeuille, cash, IR, dividendes, watchlist & transactions).`, 'success');
+        }
       }
 
       function loadState() {
@@ -1061,6 +1108,12 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const saved = JSON.parse(raw);
+          if (typeof saved.savedAt === 'string' && saved.savedAt) {
+            const badge = document.getElementById('save-status-badge');
+            if (badge) {
+              badge.textContent = `Dernier enregistrement • ${saved.savedAt}`;
+            }
+          }
           if (typeof saved.darkMode === 'boolean') state.darkMode = saved.darkMode;
           if (Number.isFinite(Number(saved.cash))) state.cash = Math.max(0, Number(saved.cash));
           if (Number.isFinite(Number(saved.irRate))) state.irRate = Math.max(0, Math.min(50, Number(saved.irRate)));
@@ -2586,6 +2639,7 @@
         });
 
         // Export / Import / Reset
+        document.getElementById('btn-save-change').addEventListener('click', saveChangeExplicitly);
         document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
         document.getElementById('btn-export-json').addEventListener('click', exportJSON);
         document.getElementById('input-import-json').addEventListener('change', handleImportJSON);
